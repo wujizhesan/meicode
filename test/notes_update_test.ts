@@ -4,7 +4,7 @@ import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSyn
 import { join, resolve, sep } from 'node:path'
 import { updateNotes } from '../src/memory/notes.ts'
 import { createNotesUpdater } from '../src/memory/notes-updater.ts'
-import type { Provider } from '../src/provider/types.ts'
+import type { ChatMessage, Provider } from '../src/provider/types.ts'
 
 let passed = 0
 let failed = 0
@@ -162,6 +162,42 @@ try {
       await source.close()
       assert(!existsSync(opts.projectDir))
     } finally { updater.cancel(); await source.close() }
+  })
+
+  await check('recent 以 tool 结果开头时请求前补齐配对（防 DeepSeek 400）', async () => {
+    const opts = options('pairing')
+    let seen: ChatMessage[] = []
+    const provider: Provider = {
+      protocol: 'openai',
+      async *streamChat(messages) {
+        seen = messages
+        yield { type: 'text', text: JSON.stringify({ notes: [] }) }
+        yield { type: 'done' }
+      },
+    }
+    // 真实形态见 2026-11-16 那次 400：slice(-6) 的窗口正好从一条 tool 结果开始，
+    // 对应的 assistant(tool_calls) 在窗口之外。
+    const recent: ChatMessage[] = [
+      { role: 'tool', content: '孤儿工具结果', tool_call_id: 'call_orphan' },
+      { role: 'assistant', content: '完成' },
+    ]
+    await updateNotes(provider, recent, opts)
+    const pending = new Set<string>()
+    let violation = ''
+    for (const message of seen) {
+      const ids = message.tool_calls?.map((call) => call.id) ?? []
+      if (message.role === 'assistant' && ids.length > 0) {
+        if (pending.size > 0) violation = 'assistant(tool_calls) 之前仍有未回填的 tool'
+        pending.clear()
+        for (const id of ids) pending.add(id)
+      } else if (message.role === 'tool') {
+        if (!message.tool_call_id || !pending.delete(message.tool_call_id)) violation = 'tool 无前置 assistant(tool_calls)'
+      } else if (pending.size > 0) {
+        violation = '非 tool 消息插在 assistant(tool_calls) 与 tool 之间'
+      }
+    }
+    assert.equal(violation, '')
+    assert.equal(pending.size, 0)
   })
 } finally {
   const target = resolve(root)

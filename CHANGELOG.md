@@ -9,6 +9,7 @@
 - `edit_file` / `write_file` 的结果新增 `diff`（unified diff）：编辑前后对比在工具层算好，随 `tool_result` 事件透传给 A2A 的 `meicode/tool` 帧，Web 控制台据此渲染红绿对比。新增 `src/tools/diff.ts`（行级 LCS，带上下文与截断，超大文件退化为整段替换）
 - A2A 新增工具事件通道：请求头带 `x-meicode-tool-events: 1` 时，每次工具调用会额外推送两帧 `meicode/tool` artifact（start 含工具名与参数摘要、end 含成败/耗时/结果摘要），供前端渲染工具卡片；未声明该头的请求产物形态与之前完全一致
 - 收窄文件锁的瞬时错误判据：锁文件与票据路径只把 `ENOENT` / `EPERM` / `EBUSY` 当作可重试的竞态，`EACCES` 改回如实失败。0.1.5 曾把 `EACCES` 一并纳入重试，那会让真实的权限错误被掩盖成一个超时，四平台 CI 上的失败也源于此
+- 修复记忆笔记后台请求触发的 400：`recent` 是历史尾巴的裸切片（`history.view().slice(-6)`），窗口起点常落在一条 `tool` 结果上，而配对的 `assistant(tool_calls)` 被截在窗口外，DeepSeek 会直接拒绝（`Messages with role 'tool' must be a response to a preceding message with 'tool_calls'`）。该请求此前完全绕过了主循环的请求前 sanitize；现在 `updateNotes` 外发前统一过 `sanitizeMessages`，并补了回归用例
 - README 首屏重构：把项目定位提到标题下，新增「五分钟上手」（安装 → 配置 → `--doctor` 静态自检 → 跑第一个任务 → 下一步），原「快速开始」改为「开发命令」并明确区分使用者与开发者；规模数字按 `npm run metrics` 实测刷新（源码 162 文件 / 24,629 行，测试 173 入口 / 3,350 断言）
 - 发版说明：本版源码、`dist/` 与公开仓库均已包含上述四项 A2A 扩展。
   npm registry 发布单独完成；在 `@wujizhesan/meicode` 的 `latest` 指向 `0.1.7` 之前，

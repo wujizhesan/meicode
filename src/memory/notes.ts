@@ -2,6 +2,7 @@ import { readdirSync, readFileSync, writeFileSync, mkdirSync, existsSync, statSy
 import { randomUUID } from 'node:crypto'
 import { join } from 'node:path'
 import type { ChatMessage, Provider } from '../provider/types.ts'
+import { sanitizeMessages } from './session.ts'
 
 // 对齐 Qoder 结构化记忆(27 类精简为 6 类)：分类 = 检索索引,按类分组注入
 export type NoteCategory = 'user_pref' | 'correction' | 'project_knowledge' | 'reference' | 'lesson' | 'workflow'
@@ -129,7 +130,10 @@ export async function updateNotes(
   const msgs: ChatMessage[] = [
     { role: 'system', content: NOTES_PROMPT },
     { role: 'system', content: `现有记忆索引：\n${index}` },
-    ...recent,
+    // recent 是历史尾巴的裸切片：窗口起点常落在 tool 结果上（assistant(tool_calls) 被截在窗口外），
+    // 直接拼进请求会被 DeepSeek/OpenAI 判 400（tool 无前置 assistant(tool_calls)）。
+    // 与主循环 P14 同源：任何外发请求前都补一次配对检查。
+    ...sanitizeMessages(recent),
   ]
 
   const textParts: string[] = []
