@@ -11,13 +11,12 @@
 - 收窄文件锁的瞬时错误判据：锁文件与票据路径只把 `ENOENT` / `EPERM` / `EBUSY` 当作可重试的竞态，`EACCES` 改回如实失败。0.1.5 曾把 `EACCES` 一并纳入重试，那会让真实的权限错误被掩盖成一个超时，四平台 CI 上的失败也源于此
 - 修复记忆笔记后台请求触发的 400：`recent` 是历史尾巴的裸切片（`history.view().slice(-6)`），窗口起点常落在一条 `tool` 结果上，而配对的 `assistant(tool_calls)` 被截在窗口外，DeepSeek 会直接拒绝（`Messages with role 'tool' must be a response to a preceding message with 'tool_calls'`）。该请求此前完全绕过了主循环的请求前 sanitize；现在 `updateNotes` 外发前统一过 `sanitizeMessages`，并补了回归用例
 - README 首屏重构：把项目定位提到标题下，新增「五分钟上手」（安装 → 配置 → `--doctor` 静态自检 → 跑第一个任务 → 下一步），原「快速开始」改为「开发命令」并明确区分使用者与开发者；规模数字按 `npm run metrics` 实测刷新（源码 162 文件 / 24,629 行，测试 173 入口 / 3,350 断言）
-- 发版说明：本版源码、`dist/` 与公开仓库均已包含上述四项 A2A 扩展。
-  npm registry 发布单独完成；在 `@wujizhesan/meicode` 的 `latest` 指向 `0.1.7` 之前，
-  `npm i -g` 装到的仍是 `0.1.6`，四项扩展不可用，请以 npm 的 `dist-tags` 为准确认。
-  前端 README 的「服务端版本要求」下限待 npm 发布后同步更新
-- 发版绕路说明：GitHub Actions 被账户账单限制拦住（job 一律 `startup_failure`），
-  Trusted Publishing 的自动发版链路不可用。本版改为本地 `npm pack` + 手工 `gh release create`
-  分发 tgz；npm publish 需包维护者本人登录后执行
+- 发版说明：本版源码、`dist/` 与公开仓库均已包含上述四项 A2A 扩展；`@wujizhesan/meicode@0.1.7`
+  已发布到 npm，`latest` 指向 `0.1.7`，Web 控制台的服务端版本下限即 `0.1.7`
+- 发版链路：0.1.7 开发期 GitHub Actions 曾因账户账单限制整体 `startup_failure`，Trusted Publishing
+  一度不可用，发版预案一度改为本地 `npm pack` + 手工 `gh release create`。账单恢复后，`v0.1.7`
+  标签触发的 Release 工作流已跑通 lint + 全量测试 + 打包冒烟，并自动完成 npm 发布与 GitHub Release
+  （含 tgz 资产），预案未启用
 
 ## 0.1.6 (2026-11-03)
 

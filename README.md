@@ -63,7 +63,7 @@ meicode --run "列出当前目录下的文件，并说明这个仓库大概是�
 
 - 斜杠命令（`/mode`、`/team`、`/workflow`、`/session` 等）见下方「常用命令」。
 - 把 CLI 变成服务：`--acp-port` / `--a2a-port`，见下方「ACP / A2A 服务」。
-- Web 控制台 [meicode-web](https://github.com/wujizhesan/meicode-web) 依赖工具事件、交互审批、跨任务上下文与 `tasks/list?query=` 四项扩展；这些能力在源码 `CHANGELOG.md` 的 *Unreleased* 段，**npm `0.1.6` 尚不包含**，需要从源码构建或等 `0.1.7`。
+- Web 控制台 [meicode-web](https://github.com/wujizhesan/meicode-web) 依赖工具事件、交互审批、跨任务上下文与 `tasks/list?query=` 四项扩展；**服务端需 `0.1.7` 及以上**，`npm i -g @wujizhesan/meicode` 装到的就是它。
 
 ### 另一种安装方式：GitHub Release 的 tgz
 
